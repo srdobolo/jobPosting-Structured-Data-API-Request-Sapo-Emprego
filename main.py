@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Base URL for the find-jobs section
-BASE_URL = 'https://www.recruityard.com/find-jobs-all/'
+BASE_URL = 'https://recruit.zoho.eu/recruit/downloadjobfeed?clientid=ff625f4daadcca47552a514595c9d919d7a4f6ec970f1103dbb0f15395fab94f9c18856af9b30e60e90155f5c3bfa046'
 
 # API endpoints (Production)
 API_BASE_URL = "https://services.sapo.pt/SAPOEmprego"
@@ -258,13 +258,13 @@ try:
 except FileNotFoundError:
     mappings = create_mapping_file(KEY_FILE_PATH)
 
-# Fetch job links
+# Fetch job links from XML feed
 try:
     print(f"Fetching base URL: {BASE_URL}")
     response = session.get(BASE_URL, headers=HEADERS, timeout=10)
     response.raise_for_status()
-    soup = BeautifulSoup(response.content, 'html.parser')
-    job_links = list(set([clean_url(BASE_URL, a['href']) for a in soup.find_all('a', href=True) if '/find-jobs-all/' in a['href'] and a['href'].endswith('pt')]))
+    soup = BeautifulSoup(response.content, features="xml")
+    job_links = list({url_tag.get_text(strip=True) for url_tag in soup.find_all("url") if url_tag.get_text(strip=True)})
     print(f"Found {len(job_links)} job(s) to process: {job_links}")
 except requests.RequestException as e:
     print(f"Error fetching base URL: {e}")
@@ -308,3 +308,5 @@ if retry_queue:
     print("\nJobs still in retry queue (unresolved rate limits):")
     for job_url, payload in retry_queue:
         print(f"- {payload.get('reference', 'Unknown')} ({job_url})")
+
+    
